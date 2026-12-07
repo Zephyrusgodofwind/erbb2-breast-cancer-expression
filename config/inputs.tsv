@@ -1,0 +1,7 @@
+file	sha256	url
+tcga.tar.gz	c8c34d25ebe853745592747f2b9c4906fdca7c06445fb6cc33a6d9514ab20a38	https://datahub.assets.cbioportal.org/brca_tcga_pan_can_atlas_2018.tar.gz
+metabric.tar.gz	6d4683477d6b37a2d7edbedc0df610f67bc456f99e5e1bef6219f37b633a55f7	https://datahub.assets.cbioportal.org/brca_metabric.tar.gz
+star.tsv.gz	058d79121460c535b73312247a55d3108d18ea6ddd0ccc1070b5dd93ceeedaa4	https://gdc.xenahubs.net/download/TCGA-BRCA.star_counts.tsv.gz
+star.json	a184f2007f9c6fd122771f7841037af9d1946b09b7006c3eb68e3d9d47a8a18b	https://gdc.xenahubs.net/download/TCGA-BRCA.star_counts.tsv.json
+gencode.tsv	f027752d663b1da74f4113998bf008e6ebecfa3732607513e027bb6eb1f635b5	https://gdc.xenahubs.net/download/gencode.v36.annotation.gtf.gene.probemap
+hallmark.gmt	ee2463540042078bfa3f67828e1e223bb354446d9fbb4d22845866835ba5c772	https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2024.1.Hs/h.all.v2024.1.Hs.symbols.gmt

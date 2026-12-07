@@ -1,0 +1,13 @@
+group	subtype	Freq
+"nonpositive"	"BRCA_Basal"	142
+"positive"	"BRCA_Basal"	29
+"nonpositive"	"BRCA_Her2"	16
+"positive"	"BRCA_Her2"	62
+"nonpositive"	"BRCA_LumA"	386
+"positive"	"BRCA_LumA"	113
+"nonpositive"	"BRCA_LumB"	104
+"positive"	"BRCA_LumB"	93
+"nonpositive"	"BRCA_Normal"	33
+"positive"	"BRCA_Normal"	3
+"nonpositive"	NA	58
+"positive"	NA	28

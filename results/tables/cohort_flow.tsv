@@ -1,0 +1,19 @@
+cohort	step	n
+tcga	clinical patients	1084
+tcga	clinical samples	1084
+tcga	expression columns	1082
+tcga	observed ERBB2 CNA	1070
+tcga	matched clinical, portal expression and observed CNA	1068
+tcga	matched primary tumours	1068
+tcga	portal primary sample IDs with a STAR vial	1067
+tcga	vials checked for integer counts	1078
+tcga	fractional or otherwise invalid vials	5
+tcga	analysis patients	1067
+tcga	unambiguously mapped genes before count filter	17801
+metabric	clinical patients	2509
+metabric	clinical samples	2509
+metabric	expression columns	1980
+metabric	observed ERBB2 CNA	2173
+metabric	matched clinical, portal expression and observed CNA	1980
+metabric	matched primary tumours	1980
+metabric	analysis patients	1980

@@ -1,0 +1,8 @@
+statistic	n
+"prefilter_pass"	15231
+"fdr_eligible"	13325
+"fdr_significant"	7003
+"fdr_up"	3249
+"fdr_down"	3754
+"large_up"	42
+"large_down"	65
