@@ -1,0 +1,282 @@
+% Compile with pdfLaTeX twice or run python build.py.
+% Each paragraph is one logical line. Keep that convention for the Word export.
+% The hand-edited narrative lives here. Only figures/ and tables/ are generated.
+\documentclass[11pt,a4paper]{article}
+\input{style}
+\begin{document}
+
+\layout{opening}
+
+\reporttitle{ERBB2 copy number and breast tumour expression}
+
+\subtitle{Local gene dosage and proliferation in TCGA and METABRIC}
+
+\byline{Sanidhya Singh, University College Dublin}
+
+\major{Introduction}
+
+Two breast tumours can both carry extra copies of \textit{ERBB2} and still have different expression profiles. A low-level gain can involve much of a chromosome arm, whereas high amplification can concentrate many extra copies in a short DNA segment. A binary comparison combines these two events, even though their effects on nearby genes may differ. Which expression changes track the number of copies at this locus, and which reflect the mixture of tumours in each group?
+
+\textit{ERBB2} lies at 17q12 and encodes HER2, a receptor tyrosine kinase. Abundant HER2 can pair with other receptors, including HER3, and stimulate PI3K--AKT and MAPK signalling, supporting cell survival and proliferation (Moasser, 2007). The amplified region can also include \textit{GRB7}, which encodes a signalling adaptor. Extra copies of the shared DNA segment could therefore raise the abundance of both transcripts (Staaf et al., 2010).
+
+Early studies linked \textit{ERBB2} amplification to shorter survival (Slamon et al., 1987). Subsequent trials showed that adding trastuzumab to chemotherapy reduced recurrence and breast cancer mortality in early HER2-positive disease (EBCTCG, 2021). Clinical HER2 assessment uses immunohistochemistry and, where indicated, in situ hybridisation (Wolff et al., 2023). The HER2-enriched intrinsic subtype describes a wider pattern of RNA expression (Cancer Genome Atlas Network, 2012). These measurements answer different questions.
+
+I used The Cancer Genome Atlas (TCGA) to examine local and genome-wide expression differences associated with \textit{ERBB2} copy number. I then tested whether the leading genes and a proliferation signature showed the same direction of change in the independent Molecular Taxonomy of Breast Cancer International Consortium (METABRIC) cohort. Finally, I asked how well the differentially expressed genes ranked overall survival in unseen TCGA patients.
+
+\major{Methods}
+
+I matched cBioPortal clinical, expression and copy-number alteration (CNA) files by sample and patient ID for TCGA PanCancer Atlas 2018 (Gao et al., 2013) and METABRIC (Curtis et al., 2012). I retained one primary tumour per patient and excluded missing calls and ambiguous gene symbols. The assignment defined amplified as \textit{ERBB2} CNA \(>\)0 (+1 gain or +2 high amplification) and non-amplified as CNA \(\leq\)0.
+
+DESeq2 requires unnormalised counts. I therefore used matched GDC STAR counts from UCSC Xena (Goldman et al., 2020) and analysed the portal's batch-normalised RSEM data separately with limma-trend (Ritchie et al., 2015). Genes with \(\geq\)10 reads in \(\geq\)10\% of samples entered negative-binomial Wald tests with median-ratio normalisation (Love, Huber and Anders, 2014). I ranked genes with a Benjamini--Hochberg false discovery rate (FDR) below 0.05 by descending fold change and tested Hallmark enrichment separately by direction (Liberzon et al., 2015).
+
+I used variance-stabilised expression (VST) for principal component analysis (PCA), clustering and survival modelling. I compared group means using two-sided Welch tests with Holm correction across three endpoints per cohort. Linear models examined subtype and grade. For overall survival, I split patients by event and CNA group (70:30), repeated gene selection and fitted transformations in training, then tuned a Cox model with a least absolute shrinkage and selection operator (LASSO) penalty by ten-fold cross-validation in glmnet (Simon et al., 2011). Harrell's concordance index (C) measured how well risk scores ranked survival in held-out patients (Harrell et al., 1982).
+
+\newpage
+
+\layout{patients}
+
+\major{Results}
+
+\minor{Patients and copy-number groups}
+
+Of 1,084 TCGA patients, 1,068 had clinical records, portal expression and an observed \textit{ERBB2} call. One lacked a matching STAR sample. Of 1,078 candidate vials, five failed the count checks after reversing Xena's log\(_2\)(count + 1) transformation. Keeping the first valid vial per sample in barcode order removed six extra vials and left 1,067 patients (Table 1 and Figure A1).
+
+METABRIC contributed 1,980 of 2,509 clinical patients. In TCGA, 206 of 328 amplified tumours (62.8\%) had only a +1 gain. In METABRIC, high amplification predominated (298 of 470, 63.4\%). This difference prompted a second analysis separating all four observed calls.
+
+\tableblock{1}{cohorts}{Characteristics of the matched primary tumours}{IQR denotes the interquartile range. TCGA pathological substages were grouped by stage. Unknown includes stage X. Stage definitions differ between cohorts. Neither cohort contained a \(-\)2 call.}
+
+\minor{Differential expression in TCGA}
+
+Excluding all rows with repeated or unnamed symbols and matching the two TCGA expression sources left 17,801 genes. Of 15,231 passing the count filter, 13,325 had an adjusted P value and entered the significance screen. At FDR \(<\)0.05, 3,249 genes were higher and 3,754 lower in amplified tumours. Only 107 of these 7,003 genes changed at least twofold (42 higher, 65 lower).
+
+\tableblock{2}{expression}{Ten significant genes with the largest increases in expression}{FC is the fitted expression ratio for amplified versus non-amplified tumours. Mean counts are normalised across all samples. Adjusted P values are from two-sided Wald tests with Benjamini--Hochberg correction.}
+
+Nine of the ten largest increases mapped to chromosome 17 (Table 2). The exception, \textit{ZG16}, had a mean normalised count of 9.9. Ranking by absolute log\(_2\) fold change placed two decreases in the top ten, \textit{TPH1} (\(-\)2.15, seventh) and \textit{COL9A1} (\(-\)1.98, tenth).
+
+\newpage
+
+\layout{patterns}
+
+\minor{Variation across tumours and co-expression on chromosome 17}
+
+The two CNA groups overlapped on both principal components (Figure 1). In 981 annotated tumours, variation between subtype means accounted for 87.1\% of the variance in PC1 scores, compared with 0.2\% between CNA groups. Subtype itself derives from expression, so the separation is descriptive.
+
+\chart{1}{pca}{PCA of 1,067 TCGA tumours using the 500 most variable VST genes. Both panels plot the same points by CNA (A) or subtype (B, 86 unlabelled in grey). Percentages show variance explained.}
+
+All 30 genes with the smallest adjusted P values mapped to chromosome 17. Many +2 tumours clustered at the two high-expression ends of the heatmap (Figure 2). Selecting genes by their association with CNA accentuated the separation.
+
+\chart{2}{heatmap}{Heatmap of the 30 genes with the smallest adjusted P values across 1,067 TCGA tumours. The strip marks each tumour's \textit{ERBB2} call. Red is above the gene mean and blue below it. Both axes use average linkage and Euclidean distance on row-standardised VST values, clipped at \(\pm\)2.5 only for display.}
+
+\newpage
+
+\layout{pathways}
+
+\minor{Agreement with the supplied expression file}
+
+To check sensitivity to RNA quantification, I compared both measurements in the same tumours. The leading increases in STAR counts, \textit{ERBB2} (7.15-fold) and \textit{GRB7} (6.11-fold), also appeared in the portal data (differences of 1.83 and 1.64 on the log\(_2\)(1 + RSEM) scale).
+
+Across 15,231 genes, the effect estimates had Spearman \(\rho\) = 0.857. Of 107 twofold changes, 106 agreed in direction and 98 also met FDR \(<\)0.05 in RSEM. The only reversal, \textit{GLYATL2}, had weak support in RSEM (adjusted P = 0.396).
+
+\minor{Pathway enrichment}
+
+I tested all significant genes for shared functions against 13,325 genes with adjusted P values. Eleven Hallmark sets were enriched among upregulated genes and 14 among downregulated genes at FDR \(<\)0.05 (Table 3).
+
+\tableblock{3}{hallmarks}{The three most significant Hallmark sets in each direction}{Higher and lower refer to the amplified group. Enrichment is the observed overlap divided by the expected overlap. One-sided hypergeometric tests used a single Benjamini--Hochberg correction across 50 sets in two directions for each gene-list threshold.}
+
+Of 185 eligible E2F targets, 105 were upregulated, against 45 expected by chance. \textit{MCM2}, \textit{MCM3}, \textit{PCNA} and \textit{MKI67} had log\(_2\) fold changes of +0.10 to +0.27. The downregulated genes in the allograft rejection set included \textit{CD3D}, \textit{CD3E} and \textit{CD8A}.
+
+With only the 107 twofold changes, no set survived correction. Late oestrogen response came closest (four hits, adjusted P = 0.200). The filter excluded all four E2F examples above.
+
+\minor{Independent validation in METABRIC}
+
+I tested the two leading increases and the top pathway in METABRIC. Of the E2F targets, 182 were present in both expression matrices, had no missing values and varied within each cohort. I standardised each gene within its cohort and averaged its z-scores with those of the other targets for each tumour.
+
+\tableblock{4}{validation}{Mean differences in the three expression endpoints}{\(\Delta\) is amplified minus non-amplified. Gene values are in VST units for TCGA and log\(_2\) Illumina intensity units for METABRIC. The E2F score is a mean of z-scores. Confidence intervals (CI) are nominal Welch intervals.}
+
+All three differences replicated in direction (Table 4). The METABRIC E2F score was 0.16 higher in amplified tumours. This supports a shift in the expression of proliferation genes. The score compares tumours directly, whereas enrichment counts genes in a list.
+
+The HER2 annotation in METABRIC was positive for 7 of 172 tumours with +1 (4.1\%) and 235 of 298 with +2 (78.9\%). I retained the original CNA grouping throughout.
+
+\newpage
+
+\layout{dose}
+
+\minor{Expression across the four copy-number levels}
+
+The largest step in mean \textit{ERBB2} expression occurred between +1 and +2 in both cohorts (Figures 3 and A2). The difference was 2.84 VST units in TCGA (95\% CI 2.56 to 3.13) and 2.15 log\(_2\) intensity units in METABRIC (1.98 to 2.32). Excluding +1 from the main comparison increased the \textit{ERBB2} mean difference from 1.84 to 3.62 in TCGA and from 2.21 to 2.99 in METABRIC.
+
+\chart{3}{dose}{Mean expression and nominal 95\% t intervals by \textit{ERBB2} call in TCGA (top) and METABRIC (bottom). The dotted line separates the non-amplified group (blue) from the amplified group (orange). Group sizes are in Table 1. Gene panels use cohort-specific scales. The dashed line marks the cohort mean E2F score of zero.}
+
+The E2F score followed a different pattern. The +2 versus +1 differences were small and uncertain in TCGA (0.043, 95\% CI \(-\)0.056 to 0.142) and METABRIC (0.073, \(-\)0.002 to 0.147). Tumours with a loss (\(-\)1) had higher scores than neutral tumours in both cohorts, by 0.42 and 0.32 respectively.
+
+\minor{Subtype and grade}
+
+Among TCGA tumours with known subtype, 91 of 242 with a loss were basal-like (37.6\%), compared with 51 of 439 neutral tumours (11.6\%). In METABRIC, 222 of 336 graded tumours with a loss were grade 3 (66.1\%), compared with 428 of 1,103 neutral tumours (38.8\%).
+
+Adjustment reduced the E2F differences (Table 5). For \textit{ERBB2}, the adjusted difference between amplified and non-amplified tumours remained 1.53 VST units in TCGA and 2.23 log\(_2\) intensity units in METABRIC.
+
+\tableblock{5}{adjustment}{E2F score differences before and after adjustment}{\(\Delta\) is the first group minus the second, using identical complete cases. Linear models included TCGA subtype or METABRIC grade as a categorical term. Intervals are nominal.}
+
+\newpage
+
+\layout{survival}
+
+\minor{Predicting overall survival in TCGA}
+
+Overall survival was measured in months, with death from any cause as the event. Thirteen TCGA patients had zero recorded follow-up. Of the remaining 1,054, 148 died and 906 were censored at last follow-up. The training set contained 736 patients (103 deaths) and the test set 318 (45 deaths). I repeated the differential expression screen in training to keep test patients out of feature selection. Requiring FDR \(<\)0.05 and at least a twofold change left 122 candidates. LASSO allowed the model to shrink coefficients to zero when many genes carried similar information.
+
+The penalty that minimised cross-validated deviance retained ten genes (Figure 4, Table 6). The largest penalty whose deviance fell within one standard error of the minimum removed all ten. That model assigned identical risks to every patient, giving C = 0.50.
+
+\chart{4}{penalty}{Ten-fold cross-validation in the training set. The blue curve shows mean partial-likelihood deviance and the shaded area shows \(\pm\)1 standard error. Lower is better. The solid orange line marks the minimum (\(\lambda\) = 0.0236) and the dashed line the one-standard-error choice (\(\lambda\) = 0.0497). Panel B enlarges the region around the minimum.}
+
+\tableblock{6}{coefficients}{Non-zero LASSO Cox coefficients at the minimum-deviance penalty}{Read down the left block and then the right. The score is the sum of \(\beta\) times each gene's VST expression. A positive \(\beta\) increases predicted risk. exp(\(\beta\)) is the fitted hazard ratio per VST unit conditional on the other genes. Penalised estimates do not establish independent gene effects.}
+
+\minor{Performance in held-out patients}
+
+In the test set the ten-gene model correctly ordered 61.0\% of 5,311 comparable pairs (C = 0.610, 95\% CI 0.506 to 0.713). A one-standard-deviation increase in the score, scaled using training data, corresponded to a hazard ratio of 1.34 (95\% CI 1.02 to 1.77). Neither \textit{ERBB2} nor \textit{GRB7} entered the model.
+
+To put this result in context, I compared the fixed score with pathological stage alone, ranking stages I to IV in ascending risk. Among 313 test patients with known stage (43 deaths), C was 0.599 for the gene score and 0.730 for stage. The paired difference was \(-\)0.132 (95\% bootstrap interval \(-\)0.269 to 0.015, 5,000 patient resamples). The interval included zero. This comparison leaves open whether adding expression to stage improves prediction.
+
+\newpage
+
+\layout{discussion}
+
+\major{Discussion}
+
+The clearest result was the difference between the two genes at 17q12 and the wider cell-cycle response. \textit{ERBB2} and \textit{GRB7} expression rose at each successive copy-number level in both cohorts. The E2F score reached its lowest mean in neutral tumours and was high even in the loss group. Reporting only the two-group comparison would have hidden that result.
+
+Even among the 300 CNA-positive TCGA tumours with a subtype label, only 62 were HER2-enriched. The difference in recorded HER2 status between +1 and +2 in METABRIC makes the same practical point. The copy-number grouping, the expression subtype and the recorded receptor status cannot be used interchangeably.
+
+The physical position of \textit{GRB7} helps explain why it ranked second. Staaf et al. (2010) mapped a short region of shared amplification containing both \textit{ERBB2} and \textit{GRB7}. Their presence on the same segment gives a straightforward explanation for co-expression. There is also evidence of a functional link. In SKBR-3 breast cancer cells, reducing \textit{GRB7} expression reduced phosphorylation of HER2 and AKT (Bai and Luoh, 2008). Expression alone cannot establish whether \textit{GRB7} makes an independent contribution to growth in these patients.
+
+\minor{Why the proliferation signal differs from the local response}
+
+E2F links these expression changes to cell division. As cells approach S phase, the retinoblastoma protein (RB) releases its inhibition of E2F, allowing transcription of genes needed for DNA replication (Fischer and Müller, 2017). The small, consistent increases in replication genes explain why enrichment was evident across the full list and disappeared with a twofold cutoff. Oshi et al. (2020) also linked E2F target expression to proliferation and higher histological grade in breast cancer.
+
+The loss group provides a useful check on this interpretation. These tumours expressed less \textit{ERBB2} than neutral tumours yet had higher E2F scores. Basal-like tumours were common in the TCGA loss group, as were grade 3 tumours in METABRIC. Comparing tumours of similar subtype or grade narrowed the differences. Both variables capture aspects of proliferation, so adjustment may remove part of the biology of interest. The results are consistent with several routes to rapid cell division.
+
+\minor{What can be inferred from bulk expression and survival}
+
+Lower levels of T-cell transcripts also have several possible explanations. In bulk tissue, a smaller proportion of lymphocytes can reduce \textit{CD3D} and \textit{CD3E} abundance even if each lymphocyte expresses the same amount (Aran, Sirota and Butte, 2015). The Hallmark label `allograft rejection' describes a shared immune gene set. A comparison with lymphocyte counts on matched tissue sections could test the cell-composition explanation.
+
+The strongest markers of local amplification did not enter the survival model. A gene selected for its association with copy number may carry little information about time to death. Only 45 deaths informed the held-out estimate, and the one-standard-error rule eliminated every predictor. Follow-up and treatment differences further complicate TCGA survival analyses (Liu et al., 2018). METABRIC replicated expression findings only. Before using the score for prognosis, I would test its added value over age and stage in an independent cohort with treatment records and assess calibration as well as discrimination.
+
+\minor{Conclusion}
+
+High amplification was associated with the sharpest rise in local expression. The broader proliferation pattern depended partly on which tumours were compared. The CNA threshold alone cannot establish clinical HER2 status or predict treatment benefit.
+
+\newpage
+
+\layout{references}
+
+\major{References}
+
+\refentry{Aran, D., Sirota, M. and Butte, A.J. (2015) `Systematic pan-cancer analysis of tumour purity', \textit{Nature Communications}, 6, 8971. \href{https://doi.org/10.1038/ncomms9971}{doi.org/10.1038/ncomms9971}}
+
+\refentry{Bai, T. and Luoh, S.-W. (2008) `GRB-7 facilitates HER-2/Neu-mediated signal transduction and tumor formation', \textit{Carcinogenesis}, 29(3), pp. 473--479. \href{https://doi.org/10.1093/carcin/bgm221}{doi.org/10.1093/carcin/bgm221}}
+
+\refentry{Cancer Genome Atlas Network (2012) `Comprehensive molecular portraits of human breast tumours', \textit{Nature}, 490, pp. 61--70. \href{https://doi.org/10.1038/nature11412}{doi.org/10.1038/nature11412}}
+
+\refentry{Curtis, C., Shah, S.P., Chin, S.-F. et al. (2012) `The genomic and transcriptomic architecture of 2,000 breast tumours reveals novel subgroups', \textit{Nature}, 486, pp. 346--352. \href{https://doi.org/10.1038/nature10983}{doi.org/10.1038/nature10983}}
+
+\refentry{Early Breast Cancer Trialists' Collaborative Group (EBCTCG) (2021) `Trastuzumab for early-stage, HER2-positive breast cancer: a meta-analysis of 13 864 women in seven randomised trials', \textit{The Lancet Oncology}, 22(8), pp. 1139--1150. \href{https://doi.org/10.1016/S1470-2045(21)00288-6}{doi.org/10.1016/S1470-2045(21)00288-6}}
+
+\refentry{Fischer, M. and Müller, G.A. (2017) `Cell cycle transcription control: DREAM/MuvB and RB-E2F complexes', \textit{Critical Reviews in Biochemistry and Molecular Biology}, 52(6), pp. 638--662. \href{https://doi.org/10.1080/10409238.2017.1360836}{doi.org/10.1080/10409238.2017.1360836}}
+
+\refentry{Gao, J., Aksoy, B.A., Dogrusoz, U. et al. (2013) `Integrative analysis of complex cancer genomics and clinical profiles using the cBioPortal', \textit{Science Signaling}, 6(269), pl1. \href{https://doi.org/10.1126/scisignal.2004088}{doi.org/10.1126/scisignal.2004088}}
+
+\refentry{Goldman, M.J., Craft, B., Hastie, M. et al. (2020) `Visualizing and interpreting cancer genomics data via the Xena platform', \textit{Nature Biotechnology}, 38, pp. 675--678. \href{https://doi.org/10.1038/s41587-020-0546-8}{doi.org/10.1038/s41587-020-0546-8}}
+
+\refentry{Harrell, F.E. Jr, Califf, R.M., Pryor, D.B. et al. (1982) `Evaluating the yield of medical tests', \textit{JAMA}, 247(18), pp. 2543--2546. \href{https://doi.org/10.1001/jama.1982.03320430047030}{doi.org/10.1001/jama.1982.03320430047030}}
+
+\refentry{Liberzon, A., Birger, C., Thorvaldsdóttir, H. et al. (2015) `The Molecular Signatures Database (MSigDB) hallmark gene set collection', \textit{Cell Systems}, 1(6), pp. 417--425. \href{https://doi.org/10.1016/j.cels.2015.12.004}{doi.org/10.1016/j.cels.2015.12.004}}
+
+\refentry{Liu, J., Lichtenberg, T., Hoadley, K.A. et al. (2018) `An integrated TCGA pan-cancer clinical data resource to drive high-quality survival outcome analytics', \textit{Cell}, 173(2), pp. 400--416.e11. \href{https://doi.org/10.1016/j.cell.2018.02.052}{doi.org/10.1016/j.cell.2018.02.052}}
+
+\refentry{Love, M.I., Huber, W. and Anders, S. (2014) `Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2', \textit{Genome Biology}, 15, 550. \href{https://doi.org/10.1186/s13059-014-0550-8}{doi.org/10.1186/s13059-014-0550-8}}
+
+\refentry{Moasser, M.M. (2007) `The oncogene HER2: its signaling and transforming functions and its role in human cancer pathogenesis', \textit{Oncogene}, 26(45), pp. 6469--6487. \href{https://doi.org/10.1038/sj.onc.1210477}{doi.org/10.1038/sj.onc.1210477}}
+
+\refentry{Oshi, M., Takahashi, H., Tokumaru, Y. et al. (2020) `The E2F pathway score as a predictive biomarker of response to neoadjuvant therapy in ER+/HER2\(-\) breast cancer', \textit{Cells}, 9(7), 1643. \href{https://doi.org/10.3390/cells9071643}{doi.org/10.3390/cells9071643}}
+
+\refentry{Ritchie, M.E., Phipson, B., Wu, D. et al. (2015) `limma powers differential expression analyses for RNA-sequencing and microarray studies', \textit{Nucleic Acids Research}, 43(7), e47. \href{https://doi.org/10.1093/nar/gkv007}{doi.org/10.1093/nar/gkv007}}
+
+\refentry{Simon, N., Friedman, J.H., Hastie, T. and Tibshirani, R. (2011) `Regularization paths for Cox's proportional hazards model via coordinate descent', \textit{Journal of Statistical Software}, 39(5), pp. 1--13. \href{https://doi.org/10.18637/jss.v039.i05}{doi.org/10.18637/jss.v039.i05}}
+
+\refentry{Slamon, D.J., Clark, G.M., Wong, S.G. et al. (1987) `Human breast cancer: correlation of relapse and survival with amplification of the HER-2/neu oncogene', \textit{Science}, 235(4785), pp. 177--182. \href{https://doi.org/10.1126/science.3798106}{doi.org/10.1126/science.3798106}}
+
+\refentry{Staaf, J., Jönsson, G., Ringnér, M. et al. (2010) `High-resolution genomic and expression analyses of copy number alterations in HER2-amplified breast cancer', \textit{Breast Cancer Research}, 12, R25. \href{https://doi.org/10.1186/bcr2568}{doi.org/10.1186/bcr2568}}
+
+\refentry{Wolff, A.C., Somerfield, M.R., Dowsett, M. et al. (2023) `Human epidermal growth factor receptor 2 testing in breast cancer: ASCO--College of American Pathologists guideline update', \textit{Journal of Clinical Oncology}, 41(22), pp. 3867--3872. \href{https://doi.org/10.1200/JCO.22.02864}{doi.org/10.1200/JCO.22.02864}}
+
+\newpage
+
+\layout{sources}
+
+\major{Data, code and reproducibility}
+
+The analysis code, numerical results, figures and report source are available on GitHub.
+
+\smallpar{\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression}{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression}}
+
+The README gives commands for running the full workflow and checking the archived results without downloading the expression matrices. The input manifest identifies each file by its SHA-256 checksum.
+
+\minor{Data sources and analytical tools}
+
+\refentry{cBioPortal (2018) \href{https://www.cbioportal.org/study/summary?id=brca_tcga_pan_can_atlas_2018}{Breast Invasive Carcinoma, TCGA PanCancer Atlas}. Clinical, sample, CNA and batch-normalised RNASeqV2 RSEM files (Accessed 27 December 2026).}
+
+\refentry{cBioPortal (2012, 2016) \href{https://www.cbioportal.org/study/summary?id=brca_metabric}{Breast Cancer, METABRIC}. Clinical, sample, CNA and Illumina HT-12 v3 expression files (Accessed 27 December 2026).}
+
+\refentry{cBioPortal (n.d.) \href{https://docs.cbioportal.org/user-guide/faq/}{Copy-number thresholds and GISTIC calls}. Interpretation of discrete gain and amplification levels (Accessed 27 December 2026).}
+
+\refentry{National Cancer Institute (n.d.) \href{https://docs.gdc.cancer.gov/Encyclopedia/pages/STAR_Counts/}{STAR counts}. Genomic Data Commons gene-level read counts (Accessed 27 December 2026).}
+
+\refentry{UCSC Xena (n.d.) \href{https://gdc.xenahubs.net/}{TCGA-BRCA STAR counts and GENCODE v36 annotation}. GDC hub. The manifest links to the matrix, its metadata and the gene map (Accessed 27 December 2026).}
+
+\refentry{Broad Institute and UC San Diego (2024) \href{https://www.gsea-msigdb.org/gsea/msigdb/human/collections.jsp}{MSigDB Human Hallmark gene sets}. Release 2024.1.Hs, gene symbols (Accessed 27 December 2026).}
+
+\refentry{Love, M.I., Anders, S. and Huber, W. (n.d.) \href{https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html}{Analyzing RNA-seq data with DESeq2}. Bioconductor documentation on count inputs and variance stabilisation (Accessed 27 December 2026).}
+
+\minor{Input files and software}
+
+\smallpar{The cBioPortal files were data\_clinical\_patient.txt, data\_clinical\_sample.txt and data\_cna.txt for each study, with data\_mrna\_seq\_v2\_rsem.txt for TCGA and data\_mrna\_illumina\_microarray.txt for METABRIC. The sample file links each tumour to the corresponding patient record.}
+
+\smallpar{Analyses used R 4.5.0 with DESeq2 1.46.0, limma 3.62.2, glmnet 4.1-8 and survival 3.8-3. Python 3.12 with pandas, NumPy, SciPy and Matplotlib supported data handling, statistical checks and plotting. See the \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/R-session.txt}{R session record} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/requirements.txt}{Python package versions}.}
+
+\minor{Analysis files}
+
+\filepair{\textbf{Patient selection and demographics   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/cohort_flow.tsv}{cohort\_flow.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/clinical_profile.tsv}{clinical\_profile.tsv}}
+
+\filepair{\textbf{Subtype and HER2 status   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/tcga_subtype_counts.tsv}{tcga\_subtype\_counts.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/metabric_her2_by_cna.tsv}{metabric\_her2\_by\_cna.tsv}}
+
+\filepair{\textbf{Differential expression   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/top10_signed_log2fc.tsv}{top10\_signed\_log2fc.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/portal_sensitivity_summary.tsv}{portal\_sensitivity\_summary.tsv}}
+
+\filepair{\textbf{Pathways and validation   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/hallmark_all_significant.tsv}{hallmark\_all\_significant.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/validation_tests.tsv}{validation\_tests.tsv}}
+
+\filepair{\textbf{Copy number and case mix   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/within_group_contrasts.tsv}{within\_group\_contrasts.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/case_mix_sensitivity.tsv}{case\_mix\_sensitivity.tsv}}
+
+\filepair{\textbf{Overall survival   }\href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/survival_summary.tsv}{survival\_summary.tsv} and \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/results/tables/stage_comparison.tsv}{stage\_comparison.tsv}}
+
+\minor{Report files}
+
+\smallpar{The \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/report/main.tex}{LaTeX source} includes the text and captions. The \href{https://github.com/Zephyrusgodofwind/erbb2-breast-cancer-expression/blob/main/report/build.py}{Python script} builds the tables and figures from the saved numerical results. Both document formats use the same tables and plots.}
+
+\newpage
+
+\layout{supplement}
+
+\major{Appendix. Sample selection and expression distributions}
+
+\minor{How one tumour per patient was retained}
+
+\chart{A1}{selection}{Selection of primary tumours in the two cohorts. The vial check applies only to TCGA. The 1,078 vials came from 1,067 samples because some samples had more than one vial. The six additional passing vials did not represent six additional patients.}
+
+For a sample with several passing vials, I kept the first in barcode order. The gene filter used a different rule. If a symbol occurred more than once in an input mapping, I excluded all rows with that symbol from the mapping. This prevented a gene name from referring to several measurements.
+
+\minor{Variation within each copy-number level}
+
+\chart{A2}{distributions}{Distribution of \textit{ERBB2} expression by copy-number call. The central line marks the median. Boxes span the middle 50\% of observations. Whiskers end at the most extreme observations within 1.5 interquartile ranges of each box. Dots show observations beyond the whiskers. Counts below each call give the number of tumours.}
+
+The median rose from 14.67 to 17.88 VST units between \(+1\) and \(+2\) in TCGA and from 11.00 to 13.49 log\(_2\) intensity units in METABRIC. The distributions overlap, so a copy-number call alone does not determine the expression level of an individual tumour.
+
+\end{document}

@@ -1,0 +1,52 @@
+% All figures are drawn here or in figures/*.tex. Coordinates use big points.
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{1C313C}
+\definecolor{slate}{HTML}{48616D}
+\definecolor{grid}{HTML}{DDE5E8}
+\definecolor{blue}{HTML}{2B6D8C}
+\definecolor{rust}{HTML}{BB492B}
+\definecolor{pine}{HTML}{14765D}
+\definecolor{purple}{HTML}{88549E}
+\definecolor{navy}{HTML}{215C9D}
+\definecolor{ochre}{HTML}{A98114}
+\definecolor{unknownsubtype}{HTML}{9AA5AA}
+\definecolor{loss}{HTML}{425E86}
+\definecolor{neutral}{HTML}{C5D5DA}
+\definecolor{gain}{HTML}{E7A25B}
+\definecolor{high}{HTML}{9D3E2E}
+\definecolor{band}{HTML}{D6E8EF}
+\tikzset{
+  panel/.style={x=1bp,y=1bp,text=ink,font=\sffamily\fontsize{8.3}{10}\selectfont,
+                every node/.style={inner sep=0pt,outer sep=0pt}},
+  paneltitle/.style={font=\sffamily\bfseries\fontsize{9.5}{11}\selectfont},
+  minor/.style={font=\sffamily\fontsize{7.8}{9}\selectfont,text=slate},
+  guide/.style={draw=grid,line width=.43bp},
+  frame/.style={draw=slate!80,line width=.55bp}
+}
+\newcommand{\keydot}[4]{%
+  \fill[#3] (#1,#2) circle[radius=2.7bp];
+  \node[anchor=west] at (#1+5,#2) {#4};}
+\newcommand{\keyblock}[4]{%
+  \fill[#3] (#1,#2-3) rectangle ++(10,6);
+  \node[anchor=west] at (#1+14,#2) {#4};}
+% Each glyph is a vector rule. Caching one box per shade avoids asking TikZ
+% to parse 32,010 rectangles. One ASCII character represents one tumour.
+\newcommand{\heatcolour}[2]{%
+  \expandafter\newsavebox\csname hmbox#1\endcsname
+  \expandafter\sbox\csname hmbox#1\endcsname{\textcolor[HTML]{#2}{\rule{.425bp}{8.25bp}}\kern-.041bp}}
+\def\heatpixels#1{\ifx#1.\let\nextpixel\relax\else
+    \expandafter\copy\csname hmbox#1\endcsname\let\nextpixel\heatpixels\fi\nextpixel}
+% Save each row as a vector form when pdfTeX is available. This keeps
+% the memory cost of many thousands of rules out of the main page box.
+\newsavebox{\hmscratch}
+\newcommand{\heatstrip}[1]{%
+  \ifdefined\pdfxform
+    \setbox\hmscratch=\hbox{\heatpixels#1.}%
+    \pdfxform\hmscratch\pdfrefxform\pdflastxform
+  \else
+    \hbox{\heatpixels#1.}%
+  \fi}
+\newcommand{\heatrow}[3]{%
+  \node[anchor=east,font=\sffamily\itshape\fontsize{7.4}{8}\selectfont] at (46,#1+4) {#2};
+  \node[anchor=south west] at (50,#1) {\heatstrip{#3}};}

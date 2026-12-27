@@ -3,7 +3,17 @@ data/
 .Rhistory
 .RData
 __pycache__/
-report/
+
+# Keep only the report's Python and LaTeX sources under version control.
+/report/*
+!/report/*.tex
+!/report/build.py
+!/report/figures/
+!/report/tables/
+/report/figures/*
+/report/tables/*
+!/report/figures/*.tex
+!/report/tables/*.tex
 
 # Local editor and document exports
 .DS_Store

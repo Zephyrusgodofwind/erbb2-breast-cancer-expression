@@ -1,0 +1,61 @@
+% A4 report for pdfLaTeX. No shell escape, external images or network needed.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=.92]{helvet}
+\usepackage[a4paper,left=22mm,right=22mm,top=20mm,bottom=19mm,headheight=24pt,headsep=11pt,footskip=25pt]{geometry}
+\usepackage{microtype,booktabs,array,fancyhdr}
+\input{plotstyle}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=blue,
+ pdftitle={ERBB2 copy number and breast tumour expression},
+ pdfauthor={Sanidhya Singh},pdfsubject={ANAT40040 Assignment 2, University College Dublin}}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\running}[1]{{\sffamily\fontsize{8.5}{10}\selectfont\color{slate}#1}}
+\fancyhead[L]{\running{University College Dublin\quad\textbf{ANAT40040}}}
+\fancyhead[R]{\running{Assignment 2\quad Gene expression analysis and interpretation}}
+\fancyfoot[L]{\running{Sanidhya Singh}}
+\fancyfoot[R]{\running{\thepage}}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{grid}\leaders\hrule height .4pt\hfill}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus .5pt minus .5pt}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\renewcommand{\normalsize}{\fontsize{11.75}{14.15}\selectfont}
+\newcommand{\reporttitle}[1]{{\fontsize{20.5}{23}\selectfont\bfseries #1\par}}
+\newcommand{\subtitle}[1]{{\color{blue}\fontsize{13.6}{15.8}\selectfont #1\par}}
+\newcommand{\byline}[1]{{\color{slate}\fontsize{11}{13}\selectfont #1\par}}
+\newcommand{\major}[1]{\par\addvspace{8pt}\phantomsection
+  \addcontentsline{toc}{section}{#1}{\color{ink}\bfseries\fontsize{16}{18}\selectfont #1\par}\nobreak}
+\newcommand{\minor}[1]{\par\addvspace{7pt}\phantomsection
+  \addcontentsline{toc}{subsection}{#1}{\color{ink}\bfseries\fontsize{13.5}{15}\selectfont #1\par}\nobreak}
+\newcommand{\refentry}[1]{{\fontsize{10.7}{12.3}\selectfont\raggedright\hangindent=12pt\hangafter=1 #1\par}}
+\newcommand{\smallpar}[1]{{\fontsize{10.8}{12.8}\selectfont #1\par}}
+\newcommand{\filepair}[1]{{\fontsize{10.4}{12.1}\selectfont #1\par}}
+\newcommand{\tableblock}[4]{%
+  \par\addvspace{6pt}\noindent\begin{minipage}{\linewidth}
+  {\fontsize{11}{13}\selectfont\bfseries\textcolor{blue}{Table #1.}\enspace #3\par}\vspace{3pt}
+  {\fontsize{10.5}{11.8}\selectfont\renewcommand{\arraystretch}{1.18}
+  \setlength{\tabcolsep}{3.2pt}\input{tables/#2.tex}\par}\vspace{2pt}
+  {\color{slate}\fontsize{10}{11.6}\selectfont #4\par}
+  \end{minipage}\par}
+\newcommand{\chart}[3]{%
+  \par\addvspace{6pt}\noindent\begin{minipage}{\linewidth}
+  {\centering\input{figures/#2.tex}\par}\vspace{4pt}
+  {\color{slate}\fontsize{10.15}{11.8}\selectfont\textbf{\textcolor{blue}{Figure #1.}}\enspace #3\par}
+  \end{minipage}\par}
+\AtBeginDocument{\color{ink}\normalsize\setlength{\topskip}{11.75pt}}
+% Modest spacing changes keep each group of findings with its displays.
+\newcommand{\layout}[1]{\normalsize\setlength{\parskip}{5.5pt}\csname layout#1\endcsname}
+\newcommand{\layoutopening}{\setlength{\parskip}{4.8pt}}
+\newcommand{\layoutpatients}{\setlength{\parskip}{4.5pt}}
+\newcommand{\layoutpatterns}{\setlength{\parskip}{5pt}}
+\newcommand{\layoutpathways}{\setlength{\parskip}{5pt}}
+\newcommand{\layoutdose}{\setlength{\parskip}{6.5pt}}
+\newcommand{\layoutsurvival}{\setlength{\parskip}{5pt}}
+\newcommand{\layoutdiscussion}{\setlength{\parskip}{6.5pt}\fontsize{11.85}{14.35}\selectfont}
+\newcommand{\layoutreferences}{\setlength{\parskip}{6.3pt}}
+\newcommand{\layoutsources}{\setlength{\parskip}{5pt}}
+\newcommand{\layoutsupplement}{\setlength{\parskip}{8pt}}

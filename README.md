@@ -1,8 +1,25 @@
 # ERBB2 copy number and breast tumour expression
 
-This repository contains the analysis for ANAT40040 Assignment 2 at University College Dublin. It compares primary breast tumours in the TCGA PanCancer Atlas and tests expression findings in METABRIC. The written report is submitted separately.
+This repository contains the analysis and [report source](report/main.tex) for ANAT40040 Assignment 2 at University College Dublin. It compares primary breast tumours in the TCGA PanCancer Atlas and tests expression findings in METABRIC.
 
 **Study definition.** A positive ERBB2 copy-number alteration (CNA) call comprises low gain (+1) and high amplification (+2). The comparison group comprises observed calls ≤0. Missing calls are excluded. The HER2 annotation and the HER2-enriched expression subtype are separate variables. Neither determines the groups.
+
+## Report
+
+The [report folder](report/) contains the [full text and captions](report/main.tex), [six tables](report/tables/), [four main figures and two appendix figures](report/figures/), and the [Python build script](report/build.py). All figures are drawn in LaTeX using TikZ and coloured rules, including the 30 by 1,067 heatmap. The sample selection diagram explains how extra vials were handled.
+
+Compile `main.tex` with pdfLaTeX twice from the report folder, or run the commands below from the repository root. The saved TeX sources are self-contained. No external images, raw data or R installation are needed for compilation.
+
+```bash
+python report/build.py                   # PDF using the saved TeX files
+python report/build.py --word            # PDF and editable Word document
+python report/build.py --check           # Compare all diagrams and tables with the derived TSVs
+python report/build.py --refresh         # Regenerate diagrams and tables, then build the PDF
+```
+
+Use Python 3.10 or later and a TeX Live installation with TikZ, the standard PostScript fonts, microtype, booktabs, geometry, fancyhdr and hyperref. The optional Word export needs `python-docx==1.2.0` and Poppler's `pdftocairo`. Text and tables are editable in Word. The figures are rendered from the same TeX at 480 dpi. Compiled documents stay in the local `report/build/` directory.
+
+Checking or regenerating the exhibits uses the packages in [requirements.txt](requirements.txt) and the [derived tables](results/tables/). Edit the narrative in `main.tex`, keeping one paragraph per source line for Word export. The refresh command replaces generated figure and table files. Review any numerical statements in the narrative separately if the analysis changes.
 
 ## Inspect the results
 
@@ -106,4 +123,4 @@ The minimum-deviance model has ten non-zero coefficients. The one-standard-error
 - [GDC STAR counts](https://docs.gdc.cancer.gov/Encyclopedia/pages/STAR_Counts/) via [UCSC Xena](https://doi.org/10.1038/s41587-020-0546-8)
 - [DESeq2](https://doi.org/10.1186/s13059-014-0550-8), [limma](https://doi.org/10.1093/nar/gkv007), [MSigDB Hallmark](https://doi.org/10.1016/j.cels.2015.12.004) and [glmnet Cox regression](https://doi.org/10.18637/jss.v039.i05)
 
-Source matrices are downloaded locally and excluded from version control. The repository includes derived tables indexed by public study identifiers. OpenAI ChatGPT (Codex) assisted with code development, figure preparation, documentation and numerical checks.
+Source matrices are downloaded locally and excluded from version control. The repository includes derived tables indexed by public study identifiers.
