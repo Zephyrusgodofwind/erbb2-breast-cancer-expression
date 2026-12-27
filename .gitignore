@@ -4,3 +4,8 @@ data/
 .RData
 __pycache__/
 report/
+
+# Local editor and document exports
+.DS_Store
+*.docx
+*.pdf

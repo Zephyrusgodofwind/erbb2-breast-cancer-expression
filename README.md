@@ -1,104 +1,109 @@
 # ERBB2 copy number and breast tumour expression
 
-This project compares TCGA PanCancer Atlas primary breast tumours with ERBB2 copy-number calls above zero (+1 gain and +2 high amplification) against tumours with observed calls of zero or below. It validates expression findings in the independent METABRIC cohort and evaluates a gene-only overall-survival model in held-out TCGA patients.
+This repository contains the analysis for ANAT40040 Assignment 2 at University College Dublin. It compares primary breast tumours in the TCGA PanCancer Atlas and tests expression findings in METABRIC. The written report is submitted separately.
 
-## Reproduce the analysis
+**Study definition.** A positive ERBB2 copy-number alteration (CNA) call comprises low gain (+1) and high amplification (+2). The comparison group comprises observed calls ≤0. Missing calls are excluded. The HER2 annotation and the HER2-enriched expression subtype are separate variables. Neither determines the groups.
 
-Use Python 3.12 and R. The recorded run used R 4.5.0, DESeq2 1.46.0, glmnet 4.1-8, survival 3.8-3, limma 3.62.2, data.table 1.17.0 and matrixStats 1.5.0. Full R session details are in `results/R-session.txt`. Allow about 5 GB of disk space and 8 GB RAM. The six downloads total about 1.16 GB. Run all commands from the repository root.
+## Inspect the results
 
-1. Create a Python environment and install the pinned packages.
-
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   python -m pip install -r requirements.txt
-   ```
-
-2. Install the R packages. On Debian 13, the binary packages below provide the analysis dependencies.
-
-   ```bash
-   sudo apt-get update
-   sudo apt-get install r-base-core r-bioc-deseq2 r-bioc-limma r-cran-glmnet r-cran-survival r-cran-matrixstats r-cran-data.table r-cran-r.utils
-   ```
-
-   On another R installation, install the CRAN dependencies and a Bioconductor release compatible with your R version. This installs the compatible versions available at the time. Compare them with the recorded session for exact reproduction.
-
-   ```r
-   install.packages(c("BiocManager", "glmnet", "survival", "matrixStats", "data.table", "R.utils"))
-   BiocManager::install(c("DESeq2", "limma"), ask = FALSE)
-   ```
-
-3. Run the workflow.
-
-   ```bash
-   bash run_analysis.sh
-   ```
-
-   In Windows PowerShell, activate the Python environment with `.venv\Scripts\Activate.ps1` and execute the individual Python and Rscript commands in `run_analysis.sh` in order, or run the workflow in WSL. Run a later stage directly to redraw a figure or repeat a test after its input stage has finished. The pipeline uses a fixed random seed (41040) for the survival split and tuning folds. PCA signs and the orientation of heatmap clusters can differ across numerical libraries.
-
-4. To rebuild the written report, use the results included in this repository or the outputs of step 3.
-
-   ```bash
-   python scripts/08_report.py
-   ```
-
-   The command writes `report/ERBB2_Gene_Expression_Report.docx`. Use `--output PATH` for another destination. The generator reads the analysis tables and figures. The narrative, captions and interpretations describe this particular data release. To export the PDF, open the Word file and choose **Save as PDF**, or run LibreOffice from the repository root.
-
-   ```bash
-   soffice --headless --convert-to pdf --outdir report report/ERBB2_Gene_Expression_Report.docx
-   ```
-
-## Files and workflow
-
-| File or directory | Purpose |
+| Question | Data and code |
 | --- | --- |
-| [run_analysis.sh](run_analysis.sh) | Runs the complete data-to-figures workflow in order. |
-| `config/inputs.tsv` | Download URLs and exact SHA-256 digests for both cBioPortal archives, the STAR matrix and its descriptor, the GENCODE v36 map and MSigDB Hallmark 2024.1.Hs. |
-| [00_download.py](scripts/00_download.py) | Downloads or verifies the six inputs and extracts the expression, clinical patient, clinical sample, CNA and expression metadata tables. |
-| [01_prepare.py](scripts/01_prepare.py) | Joins sample and patient identifiers, assigns copy-number groups, checks integer counts, selects one primary tumour per person and prepares the validation panel. |
-| [common.R](scripts/common.R) | Shared count filtering, DESeq2 fitting, group contrast, matrix import and output functions. |
-| [02_discovery.R](scripts/02_discovery.R) | Discovery DESeq2, fold-change rankings, VST, PCA inputs, heatmap genes and genomic locations. |
-| [03_portal_sensitivity.R](scripts/03_portal_sensitivity.R) | Fits a limma-trend model to the specified batch-normalised RSEM file and compares gene effects with DESeq2. |
-| [04_pathways.R](scripts/04_pathways.R) | Tests up and down Hallmark enrichment using the full FDR-significant lists and repeats the tests with a twofold cutoff. |
-| [05_survival.R](scripts/05_survival.R) | Splits by patient, re-selects DE genes in training, applies training-based VST to the test set, tunes Cox LASSO and reports held-out discrimination. |
-| [06_validation.R](scripts/06_validation.R) | Tests ERBB2, GRB7 and E2F in both cohorts, compares +2 versus ≤0, examines subtype adjustment and checks the portal measurements for the two named genes. |
-| [07_figures.py](scripts/07_figures.py) | Renders the PCA, clustered heatmap, ERBB2 dose plot and Cox tuning curve. |
-| [08_report.py](scripts/08_report.py) | Builds the editable Word report with the result tables, plots, references and repository link. |
-| [report_text.py](scripts/report_text.py) | Editable narrative used by the report generator. |
-| `data/raw/` and `data/derived/` | Input downloads and regenerable sample-level matrices. Created locally at run time. Set `BRCA_DATA_DIR` to use another raw-data directory. |
-| `results/tables/` and `results/figures/` | Numerical results, model coefficients, patient split, tables underlying each figure and four publication-resolution PNGs. |
+| Who was included? | [Participant flow](results/tables/cohort_flow.tsv), [age, sex, stage and grade](results/tables/clinical_profile.tsv), [TCGA calls](results/tables/tcga_cna_counts.tsv), [METABRIC calls](results/tables/metabric_cna_counts.tsv) |
+| Which genes differed? | [DESeq2 results](results/tables/tcga_differential_expression.tsv), [ten largest increases](results/tables/top10_signed_log2fc.tsv), [ten largest absolute changes](results/tables/top10_absolute_log2fc.tsv), [locations](results/tables/gene_locations.tsv), [RSEM comparison](results/tables/portal_sensitivity_summary.tsv) |
+| What patterns appear across patients? | [PCA by CNA and subtype](results/figures/01_pca.png), [variance by group](results/tables/pca_case_mix.tsv), [clustered heatmap](results/figures/02_heatmap.png) |
+| Which pathways were enriched? | [All FDR-significant genes](results/tables/hallmark_all_significant.tsv), [twofold subset](results/tables/hallmark_overrepresentation.tsv) |
+| What replicated in METABRIC? | [Welch tests](results/tables/validation_tests.tsv), [E2F genes](results/tables/validated_e2f_genes.tsv), [ERBB2 distributions](results/figures/03_validation_dose.png), [mean expression by CNA](results/figures/05_copy_number_means.png) |
+| What does the binary threshold combine? | [Within-group contrasts](results/tables/within_group_contrasts.tsv), [subtype and grade counts](results/tables/case_mix_by_cna.tsv), [adjusted differences](results/tables/case_mix_sensitivity.tsv), [recorded HER2 status](results/tables/metabric_her2_by_cna.tsv) |
+| How well did the survival model perform? | [Penalty curve](results/figures/04_cox_tuning.png), [coefficients](results/tables/cox_coefficients_lambda.min.tsv), [test results](results/tables/survival_summary.tsv), [stage comparison](results/tables/stage_comparison.tsv) |
 
-## Analytical decisions
+## Run the offline checks
 
-**Identity and measurements.** Clinical sample IDs bridge to patient IDs. TCGA sample barcodes (15 characters) match the vial-specific STAR columns. Xena stores log₂(count + 1) and documents that replicate libraries may be averaged. The pipeline undoes the log transform and requires every reconstructed count in a vial to be finite, non-negative and within 0.00001 of an integer. It selects the first valid vial in barcode order, then one primary tumour per patient. Five mixed/fractional or otherwise invalid vials were discarded. Every represented sample retained a valid vial. One of the 1,068 portal-eligible patients lacked a matched STAR sample. Missing CNA is excluded before classification. Normalised RSEM is analysed directly on the log₂(1 + RSEM) scale in the sensitivity analysis.
+The numerical outputs and five figures are included. From the repository root, use Python 3.12 and the packages in [requirements.txt](requirements.txt).
 
-**Genes and denominators.** Use unique named genes mapped in both TCGA expression sources. Retain at least 10 reads in at least 10% of samples. There were 15,231 prefiltered genes and 13,325 FDR-eligible genes. The main top-ten list ranks BH-significant genes by descending signed log₂ fold change. The absolute-magnitude and most-decreased lists are also provided. The Wald P values test a zero log₂ fold change. The twofold threshold is a separate observed-size filter. The pathway universe is the 13,325 FDR-eligible genes, and each set must contain at least ten such genes. Each threshold uses a single BH correction over the 50 up and 50 down tests.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/test_identifiers.py
+python scripts/08_check_results.py
+python scripts/07_figures.py
+```
 
-**Figures and interpretation.** PCA uses centred, unscaled VST values for the 500 genes of highest variance. Heatmap selection uses the 30 smallest adjusted P values. Genes and samples are clustered by average linkage with Euclidean distance on row-standardised VST values before the colour scale is clipped. The heatmap uses all 1,067 discovery samples.
+On Windows use `.venv\Scripts\Activate.ps1` in PowerShell. Once the dependencies are installed these checks and plots require no network access or R installation. The plot script regenerates the PNG files, heatmap column order and PCA comparison. The checks verify identifiers, rankings, multiple-testing corrections, cross-cohort statistics and test-set concordance against the archived outputs. They do not refit the R models.
 
-**Survival.** Overall survival is in months. `1:DECEASED` is an event and `0:LIVING` is right-censored. Training and testing are stratified by event and CNA group after excluding 13 zero-time records. The training-only DE and VST prevent use of the held-out patients in feature selection, size-factor references, dispersion fitting or penalty selection. Test size factors use the training reference. The ten CV folds for penalty tuning are balanced on the same strata. Both minimum-deviance and one-standard-error results are saved. The held-out C-index uses higher risk to predict shorter survival and an influence-function standard error for its 95% interval. The test-set hazard ratio is per training standard deviation of risk. A constant score yields all ties and a C-index of 0.5. The survival model was evaluated in TCGA only.
+## Reproduce from source data
 
-**Independent validation.** METABRIC log₂ Illumina microarray intensities remain on their supplied scale. The three planned endpoints are ERBB2, GRB7 and the mean of within-cohort standardised expression across shared, complete, variable Hallmark E2F targets. Two-sided Welch tests compare group means, with unadjusted 95% intervals and Holm correction across the three tests per cohort. The +2 and intrinsic-subtype analyses are sensitivity checks. Raw assay units differ between TCGA and METABRIC.
+The original analysis used R 4.5.0, DESeq2 1.46.0, limma 3.62.2, glmnet 4.1-8, survival 3.8-3, data.table 1.17.0 and matrixStats 1.5.0. See the [recorded R session](results/R-session.txt). Allow roughly 5 GB of free disk space and 8 GB of RAM. The six downloads total approximately 1.16 GB.
 
-## Result checks
+On Debian 13, install the R dependencies with the following commands.
 
-| Output | Reference result for this snapshot |
+```bash
+sudo apt-get update
+sudo apt-get install r-base-core r-bioc-deseq2 r-bioc-limma r-cran-glmnet r-cran-survival r-cran-matrixstats r-cran-data.table r-cran-r.utils
+```
+
+For other R installations, use CRAN and the appropriate Bioconductor release. Compare the installed versions with the recorded session before interpreting small numerical differences.
+
+```r
+install.packages(c("BiocManager", "glmnet", "survival", "matrixStats", "data.table", "R.utils"))
+BiocManager::install(c("DESeq2", "limma"), ask = FALSE)
+```
+
+Activate the Python environment above and run the entire workflow from the repository root.
+
+```bash
+bash run_analysis.sh
+```
+
+The [runner](run_analysis.sh) stops on a failed stage. On Windows, use WSL or run the individual Python and R commands in the same order. Outputs replace the local files in `results/`. Use a fresh clone if you want to compare runs.
+
+The [input manifest](config/inputs.tsv) pins the archives, STAR matrix and descriptor, GENCODE v36 map and MSigDB Hallmark 2024.1.Hs. A checksum mismatch stops the download. For exact reproduction supply files matching the recorded digests. A different release needs its own manifest and results. The derived clinical summaries can be recalculated independently after supplying the four portal clinical files under `data/raw/{tcga,metabric}/` and running `python scripts/06_context.py`. The [clinical file checksums](config/clinical_checksums.tsv) identify the exact inputs used for these summaries.
+
+## Workflow and analytical choices
+
+| Stage | Responsibility |
 | --- | --- |
-| `cohort_flow.tsv` and CNA frequency tables | TCGA 328 positive / 739 non-positive. METABRIC 470 / 1,510. |
-| `tcga_differential_expression.tsv`, `de_summary.tsv`, `top10_signed_log2fc.tsv` | 7,003 BH-significant genes. ERBB2 log₂FC +2.838 and GRB7 +2.610. |
-| `portal_sensitivity_summary.tsv` | Genome-wide effect-rank correlation 0.857. Of 107 twofold genes, 106 agree in direction. |
-| `hallmark_all_significant.tsv`, `hallmark_overrepresentation.tsv` | 25 significant direction-by-set tests using all significant genes; none at the twofold threshold. |
-| `pca_summary.tsv` | PC1 20.62% and PC2 7.73% of variance. |
-| `survival_summary.tsv`, `cox_coefficients_lambda.min.tsv`, `survival_split.tsv` | 10 coefficients at the minimum. Held-out C = 0.610 in 318 patients with 45 deaths. The one-SE model retained zero genes. |
-| `validation_tests.tsv`, `validated_e2f_genes.tsv` | ERBB2, GRB7 and the 182-gene E2F score each increased in METABRIC (Holm P < 0.05). |
+| [00_download.py](scripts/00_download.py) | Verify source hashes and extract the portal tables under `data/raw/`. Set `BRCA_DATA_DIR` to change this directory. |
+| [01_prepare.py](scripts/01_prepare.py) | Link clinical records, apply CNA groups, filter gene identities, check count reconstruction and write the matched matrices to `data/derived/`. |
+| [common.R](scripts/common.R) and [02_discovery.R](scripts/02_discovery.R) | Filter counts, estimate the DESeq2 contrast, rank genes and derive VST values, genomic positions and principal components. |
+| [03_portal_sensitivity.R](scripts/03_portal_sensitivity.R) | Fit limma-trend to the batch-normalised RNASeqV2 RSEM data in the same TCGA tumours. |
+| [04_pathways.R](scripts/04_pathways.R) | Test higher and lower expression separately for the 50 Hallmark sets at two thresholds. |
+| [05_survival.R](scripts/05_survival.R) | Split patients, repeat screening and transformations in training, tune Cox LASSO and evaluate the fixed scores on held-out patients. |
+| [06_validation.R](scripts/06_validation.R) | Test ERBB2, GRB7 and E2F in both cohorts, repeat the comparison for +2 versus ≤0 and examine TCGA subtype. |
+| [06_context.py](scripts/06_context.py) | Summarise matched clinical records, compare CNA levels, examine case mix and compare survival ranks against stage. |
+| [07_figures.py](scripts/07_figures.py) | Draw the figures directly from tables, using identical PCA coordinates in the two panels. |
+| [08_check_results.py](scripts/08_check_results.py) and [test_identifiers.py](scripts/test_identifiers.py) | Check the archived analysis and exercise the handling of ambiguous identifiers with small examples. |
 
-The study archives and Xena tables are upstream resources that can change. A checksum mismatch stops the workflow before analysis. To reproduce this report, use a copy that matches the recorded digest. To analyse a newer release, preserve the old manifest, document the new hashes and treat the outputs as a new analysis.
+### Duplicate rows and patient selection
 
-## Data sources
+- The expression inputs are indexed by gene symbol. Every occurrence of a repeated symbol in the portal expression file or GENCODE mapping is excluded from that mapping. Empty, `NA` and `?` symbols are excluded. The METABRIC panel also requires unique matches. Ambiguous ERBB2 or GRB7 targets stop the run. The same exclusion applies to the limma sensitivity analysis.
+- Preparation writes `results/tables/symbol_audit.tsv` with input totals, missing symbols, repeated symbols, the number of rows they occupy and remaining unique names. These source-level counts require the raw files. The original run recorded 17,801 unambiguously matched TCGA genes before the count filter.
+- Repeated clinical patient keys, sample keys and assay column IDs are rejected. Patient IDs may legitimately occur on several sample rows. The clinical sample table bridges sample to patient.
+- TCGA sample barcodes match the first 15 characters of STAR vial IDs. After reversing log₂(count + 1), all counts in a vial must be finite, non-negative within numerical tolerance and within 0.00001 of an integer. The first valid vial in barcode order represents a sample. The first eligible primary sample in sample-ID order represents a patient.
+- Of 1,078 candidate TCGA vials, five failed the checks and six were additional passing vials. All 1,067 represented samples had a usable vial. One other portal-eligible patient lacked a STAR match. Neither matched cohort needed a further patient-level exclusion.
 
-- [TCGA breast invasive carcinoma, PanCancer Atlas](https://www.cbioportal.org/study/summary?id=brca_tcga_pan_can_atlas_2018)
-- [METABRIC breast cancer](https://www.cbioportal.org/study/summary?id=brca_metabric)
-- [NCI GDC STAR counts](https://docs.gdc.cancer.gov/Encyclopedia/pages/STAR_Counts/) and [UCSC Xena GDC hub](https://gdc.xenahubs.net/)
-- [Human MSigDB Hallmark gene sets](https://www.gsea-msigdb.org/gsea/msigdb/human/collections.jsp)
+### Expression and enrichment
 
-The repository contains analysis code and derived results. Public cohort matrices are downloaded by the workflow.
+The TCGA portal file `data_mrna_seq_v2_rsem.txt` contains batch-normalised values. It defines eligible samples and genes and is analysed on the log₂(1 + RSEM) scale. DESeq2 uses matched, unnormalised integer STAR counts. It estimates the positive versus non-positive contrast using the design `~ group`. Retain genes with at least 10 reads in at least 10% of samples. The Wald test evaluates a zero log₂ fold change. The twofold threshold is a separate observed-size filter.
+
+The primary top ten use descending signed log₂ fold change among genes at Benjamini–Hochberg FDR below 0.05. Absolute and most-decreased rankings are also saved. For each threshold the hypergeometric background is all 13,325 genes with adjusted P values. A single Benjamini–Hochberg correction covers 100 direction-by-set tests. Terms need at least ten eligible genes.
+
+PCA uses centred, unscaled VST values for the 500 genes of highest variance. Separate one-factor R² values use the same 981 subtype-annotated tumours. The heatmap uses the 30 smallest adjusted P values. Average linkage and Euclidean distance use row z-scores before clipping colours at ±2.5. PCA signs and the orientation of cluster trees may vary across libraries.
+
+### Validation and clinical context
+
+METABRIC Illumina measurements remain on their supplied log₂ scale. The E2F score averages within-cohort gene z-scores for shared, complete, variable targets. Welch intervals are nominal. Holm correction covers three two-sided comparisons per cohort. The +2 versus +1 and −1 versus 0 intervals are exploratory. Models with and without categorical TCGA subtype or METABRIC grade use identical complete cases. Neither adjustment identifies a causal effect. TCGA stage X and missing records remain unknown. The METABRIC HER2 field is tabulated as supplied.
+
+### Survival
+
+Overall survival is measured in months. Death from any cause is an event and living patients are censored at last follow-up. Thirteen zero-time records are excluded. The 70/30 split and ten training folds are stratified by event and CNA group (seed 41040). Training determines the differential expression screen, reference size factors, dispersion trend and tuning penalty. The test data never enter those fits.
+
+The minimum-deviance model has ten non-zero coefficients. The one-standard-error rule selects none and ties all patients. The main Harrell C interval uses the influence-function standard error. The hazard ratio scales the score by its training standard deviation. For the exploratory stage benchmark, the fixed score and ordinal stage I–IV use the same 313 test patients with known stage. The difference is gene C minus stage C. Percentile intervals use 5,000 paired patient bootstrap samples (seed 41040), without refitting. METABRIC validates expression findings only.
+
+## Data and methods
+
+- [TCGA Breast Invasive Carcinoma, PanCancer Atlas 2018](https://www.cbioportal.org/study/summary?id=brca_tcga_pan_can_atlas_2018) and [METABRIC](https://www.cbioportal.org/study/summary?id=brca_metabric) via [cBioPortal](https://doi.org/10.1126/scisignal.2004088)
+- [GDC STAR counts](https://docs.gdc.cancer.gov/Encyclopedia/pages/STAR_Counts/) via [UCSC Xena](https://doi.org/10.1038/s41587-020-0546-8)
+- [DESeq2](https://doi.org/10.1186/s13059-014-0550-8), [limma](https://doi.org/10.1093/nar/gkv007), [MSigDB Hallmark](https://doi.org/10.1016/j.cels.2015.12.004) and [glmnet Cox regression](https://doi.org/10.18637/jss.v039.i05)
+
+Source matrices are downloaded locally and excluded from version control. The repository includes derived tables indexed by public study identifiers. OpenAI ChatGPT (Codex) assisted with code development, figure preparation, documentation and numerical checks.

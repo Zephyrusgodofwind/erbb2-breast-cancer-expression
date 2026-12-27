@@ -39,23 +39,110 @@ def save(fig, name):
 
 
 def pca_plot():
+    """Recolour exactly the same coordinates to examine subtype composition."""
     data = table("pca_scores")
     variance = table("pca_summary").set_index("PC").percent
-    fig, ax = plt.subplots(figsize=(7.1, 3.75), layout="constrained")
-    rng = np.random.default_rng(2026)
-    d = data.iloc[rng.permutation(len(data))]
-    cols = d.group.map({"positive": positive, "nonpositive": nonpositive})
-    ax.scatter(d.PC1, d.PC2, s=12, c=cols, alpha=.62, linewidths=0)
-    ax.set_xlabel(f"PC1 ({variance['PC1']:.1f}% of variance)")
-    ax.set_ylabel(f"PC2 ({variance['PC2']:.1f}% of variance)")
-    for direction in ("x", "y"):
-        ax.grid(axis=direction, color="#e8ecec", linewidth=.5)
-    ax.set_axisbelow(True)
-    labels = [(nonpositive,"CNA ≤ 0","nonpositive"),(positive,"CNA > 0","positive")]
-    handles = [Line2D([],[],marker="o",mec="none",mfc=c,ls="none",ms=6,
-                      label=f"{s} (n = {(data.group==g).sum():,})") for c,s,g in labels]
-    ax.legend(handles=handles, loc="upper right", frameon=True, facecolor="white", edgecolor="none")
-    save(fig,"01_pca")
+    annotated = data.dropna(subset=["subtype"])
+    rows = []
+    for pc in ("PC1", "PC2"):
+        total = ((annotated[pc] - annotated[pc].mean()) ** 2).sum()
+        for variable in ("group", "subtype"):
+            fitted = annotated.groupby(variable)[pc].transform("mean")
+            residual = ((annotated[pc] - fitted) ** 2).sum()
+            rows.append(dict(PC=pc, variable=variable, n=len(annotated), r2=1-residual/total))
+    pd.DataFrame(rows).to_csv(tables / "pca_case_mix.tsv", sep="\t", index=False)
+
+    colours = {"BRCA_LumA": "#267a65", "BRCA_LumB": "#9562a5",
+               "BRCA_Basal": "#bd482d", "BRCA_Her2": "#21659a",
+               "BRCA_Normal": "#b18a16", "Missing": "#a8acb0"}
+    names = ["Luminal A", "Luminal B", "Basal-like", "HER2-enriched", "Normal-like", "Missing"]
+    palettes = [{"nonpositive": nonpositive, "positive": positive}, colours]
+    fig, axes = plt.subplots(1, 2, figsize=(7.8, 3.64), sharex=True, sharey=True)
+    fig.subplots_adjust(left=.085, bottom=.32, top=.89, right=.985, wspace=.10)
+    data = data.sample(frac=1, random_state=41040)
+    for i, (ax, key, title) in enumerate(zip(axes, ["group", "subtype"],
+                                             ["A   ERBB2 copy number", "B   Intrinsic subtype"])):
+        labels = data[key].fillna("Missing")
+        ax.scatter(data.PC1, data.PC2, s=8, c=labels.map(palettes[i]), alpha=.67, linewidths=0)
+        ax.set_title(title, fontsize=11, loc="left")
+        ax.set_xlabel(f"PC1 ({variance['PC1']:.1f}%)", fontsize=10)
+        ax.tick_params(labelsize=9)
+        ax.grid(color="#e6ebed", linewidth=.5)
+        ax.set_axisbelow(True)
+        keys = list(palettes[i])
+        entries = names if i else [f"CNA ≤ 0 (n = {labels.eq(keys[0]).sum()})",
+                                    f"CNA > 0 (n = {labels.eq(keys[1]).sum()})"]
+        handles = [Line2D([], [], marker="o", mec="none", mfc=col, ls="none",
+                          ms=5.8, label=lab) for col, lab in zip(palettes[i].values(), entries)]
+        ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(.50, -.22),
+                  frameon=False, ncol=3 if i else 1, fontsize=8.9, handlelength=.65,
+                  columnspacing=.9, handletextpad=.36, borderaxespad=0, labelspacing=.45)
+    axes[0].set_ylabel(f"PC2 ({variance['PC2']:.1f}%)", fontsize=10)
+    save(fig, "01_pca")
+
+
+def dose_profile():
+    """Show the four CNA categories, including the loss group within the comparator."""
+    data = table("copy_number_means")
+    fig, axes = plt.subplots(2, 3, figsize=(7.55, 4.65))
+    fig.subplots_adjust(left=.12, right=.99, top=.91, bottom=.145, hspace=.34, wspace=.42)
+    for i, cohort in enumerate(["TCGA", "METABRIC"]):
+        for j, feature in enumerate(["ERBB2", "GRB7", "E2F"]):
+            ax = axes[i, j]
+            part = data[(data.cohort == cohort) & (data.feature == feature)].set_index("cna").loc[levels]
+            values = part["mean"].to_numpy()
+            ax.set_axisbelow(True)
+            ax.grid(axis="y", color="#e1e6e8", lw=.65)
+            if j == 2:
+                ax.set_ylim(-.32, .34)
+                ax.set_yticks([-.2, 0, .2])
+                ax.axhline(0, color="#8998a1", lw=.8, ls="--")
+            else:
+                ax.set_ylim(np.floor(part.lower.min())-.15, np.ceil(part.upper.max())+.15)
+            ax.axvline(.5, color="#909da5", lw=.9, ls=":")
+            for k, colour in enumerate([nonpositive, nonpositive, positive, positive]):
+                ax.errorbar(levels[k], values[k], yerr=[[values[k]-part.lower.iloc[k]],
+                             [part.upper.iloc[k]-values[k]]], fmt="o", color=colour,
+                             ecolor=colour, ms=5.7, lw=1.6, capsize=3.1, capthick=1.3)
+            if i == 0:
+                ax.set_title(["ERBB2", "GRB7", "E2F score"][j], fontsize=11.4,
+                             fontstyle="italic" if j < 2 else "normal")
+            if j == 0:
+                ax.set_ylabel(cohort + "\n" + ("VST" if i == 0 else "log₂ intensity"),
+                              fontsize=10.4, fontweight="bold")
+            if j == 2:
+                ax.set_ylabel("Mean z-score", fontsize=9.6)
+            ax.set_xlim(-1.5, 2.5)
+            ax.set_xticks(levels, ["−1", "0", "+1", "+2"])
+            ax.tick_params(axis="both", labelsize=9.6)
+    fig.supxlabel("ERBB2 copy-number call", y=.015, fontsize=10.6)
+    save(fig, "05_copy_number_means")
+
+
+def cox_curve():
+    d = table("cox_cv").sort_values("lambda")
+    summary = table("survival_summary").set_index("rule")
+    f, axes = plt.subplots(1, 2, figsize=(7.6, 2.75))
+    f.subplots_adjust(left=.088, right=.98, bottom=.24, top=.86, wspace=.28)
+    for idx, ax in enumerate(axes):
+        v = d if idx == 0 else d[d["lambda"] >= summary.loc["lambda.min", "lambda"] / 2.2]
+        x = v["lambda"].to_numpy()
+        y, se = v.cv_deviance.to_numpy(), v.se.to_numpy()
+        ax.set_xscale("log")
+        ax.fill_between(x, y-se, y+se, color="#dce8ed", alpha=.92)
+        ax.plot(x, y, color=nonpositive, lw=1.65, marker="o" if idx else None, ms=3)
+        for rule, col, style in [("lambda.min", positive, "-"), ("lambda.1se", "#414854", "--")]:
+            ax.axvline(summary.loc[rule, "lambda"], color=col, ls=style, lw=1.35)
+        ax.set_xlabel("Penalty λ (log scale)", fontsize=10)
+        ax.set_title(["A   Full penalty range", "B   Near the minimum"][idx], fontsize=11, loc="left")
+        ax.grid(axis="y", color="#e5e9ec", lw=.5)
+        ax.tick_params(labelsize=9.5)
+        ax.minorticks_off()
+    axes[0].set_ylabel("CV deviance", fontsize=10)
+    axes[0].set_xticks([.0002, .001, .005, .02], ["0.0002", "0.001", "0.005", "0.02"])
+    axes[1].set_xticks([.012, .02, .03, .05], ["0.012", "0.02", "0.03", "0.05"])
+    save(f, "04_cox_tuning")
+
 
 
 def heatmap():
@@ -110,22 +197,9 @@ def validation():
     save(fig,"03_validation_dose")
 
 
-def cox_curve():
-    d=table("cox_cv").sort_values("lambda")
-    summary=table("survival_summary").set_index("rule")
-    f,ax=plt.subplots(figsize=(6.75,2.45),layout="constrained")
-    x=np.log(d["lambda"].to_numpy()); y=d.cv_deviance.to_numpy(); se=d.se.to_numpy()
-    ax.fill_between(x,y-se,y+se,color="#d8e6e9",alpha=.85,label="±1 standard error")
-    ax.plot(x,y,color=nonpositive,lw=1.6)
-    for rule,col,style,lab in [("lambda.min",positive,"-","Minimum"),("lambda.1se","#5a6472","--","One-SE")]:
-        ax.axvline(np.log(summary.loc[rule,"lambda"]),color=col,ls=style,lw=1.3,label=lab)
-    ax.set(xlabel="log(λ), increasing penalty →",ylabel="CV partial-likelihood deviance")
-    ax.legend(loc="best",fontsize=8.3,frameon=False,ncol=1)
-    save(f,"04_cox_tuning")
-
-
 if __name__=="__main__":
     pca_plot()
     heatmap()
     validation()
     cox_curve()
+    dose_profile()

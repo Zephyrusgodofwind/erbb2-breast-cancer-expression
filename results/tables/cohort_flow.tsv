@@ -8,6 +8,8 @@ tcga	matched primary tumours	1068
 tcga	portal primary sample IDs with a STAR vial	1067
 tcga	vials checked for integer counts	1078
 tcga	fractional or otherwise invalid vials	5
+tcga	additional passing vials excluded	6
+tcga	additional primary samples excluded	0
 tcga	analysis patients	1067
 tcga	unambiguously mapped genes before count filter	17801
 metabric	clinical patients	2509
@@ -16,4 +18,5 @@ metabric	expression columns	1980
 metabric	observed ERBB2 CNA	2173
 metabric	matched clinical, portal expression and observed CNA	1980
 metabric	matched primary tumours	1980
+metabric	additional primary samples excluded	0
 metabric	analysis patients	1980

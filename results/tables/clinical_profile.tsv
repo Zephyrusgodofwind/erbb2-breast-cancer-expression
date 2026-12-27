@@ -1,0 +1,7 @@
+cohort	group	n	age_n	age_median	age_q1	age_q3	female	male	stage_unknown	grade_unknown	stage_0	stage_1	stage_2	stage_3	stage_4	grade_1	grade_2	grade_3
+TCGA	all	1067	1067	58	49	67	1055	12	18	1067	0	176	605	249	19	0	0	0
+TCGA	nonpositive	739	739	58	49	68	735	4	14	739	0	136	404	171	14	0	0	0
+TCGA	positive	328	328	58	48.75	67	320	8	4	328	0	40	201	78	5	0	0	0
+METABRIC	all	1980	1980	61.8	51.42	70.6025	1980	0	514	88	12	501	825	118	10	169	771	952
+METABRIC	nonpositive	1510	1510	62.615	52.1125	70.91	1510	0	396	71	8	390	630	79	7	157	632	650
+METABRIC	positive	470	470	60.125	49.72	69.1825	470	0	118	17	4	111	195	39	3	12	139	302
